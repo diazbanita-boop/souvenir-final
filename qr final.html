@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Registro Sensorial Río Clarillo</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: "Helvetica Neue", Arial, sans-serif;
+  color: white;
+
+  background-image: url("https://parquenacionalrioclarillo.cl/wp-content/uploads/parque-nacional-rio-clarillo-home.jpg");
+  background-size: cover;
+  background-position: center;
+
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Overlay más claro */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.25);
+  backdrop-filter: blur(2px);
+  z-index: -1;
+}
+
+/* CONTENEDOR */
+.container {
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(10px);
+  padding: 40px 30px;
+  border-radius: 20px;
+  width: 340px;
+  max-height: 80vh;
+  overflow-y: auto;
+  text-align: center;
+}
+
+/* TEXTO */
+h2 {
+  font-weight: 500;
+  margin-bottom: 10px;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+}
+
+p {
+  font-size: 14px;
+  opacity: 0.9;
+  line-height: 1.4;
+}
+
+/* BOTONES */
+button {
+  margin: 10px 5px;
+  padding: 10px 16px;
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,0.3);
+  background: transparent;
+  color: white;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+button:hover {
+  background: rgba(255,255,255,0.15);
+}
+
+#start {
+  border-color: rgba(100,255,150,0.6);
+}
+
+#stop {
+  border-color: rgba(255,100,100,0.6);
+}
+
+/* BOTÓN COMUNIDAD */
+#community {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255,255,255,0.15);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.3);
+  padding: 12px 22px;
+  border-radius: 30px;
+}
+
+/* AUDIO */
+audio {
+  width: 100%;
+  margin-top: 5px;
+}
+
+.record {
+  background: rgba(255,255,255,0.08);
+  padding: 10px;
+  border-radius: 12px;
+  margin-top: 10px;
+  font-size: 13px;
+  text-align: left;
+}
+
+.hidden {
+  display: none;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+  <h2>Registro Sensorial</h2>
+
+  <p>
+    Detente un momento.<br>
+    Siente el entorno.<br>
+    Cuando estés listo, registra lo que percibes.
+  </p>
+
+  <button id="start">Grabar</button>
+  <button id="stop">Detener</button>
+
+  <p id="status"></p>
+
+  <div id="personal"></div>
+
+</div>
+
+<button id="community">Comunidad</button>
+
+<script>
+let mediaRecorder;
+let audioChunks = [];
+
+const status = document.getElementById("status");
+const personal = document.getElementById("personal");
+
+let savedAudios = JSON.parse(localStorage.getItem("audios")) || [];
+
+document.getElementById("start").onclick = async () => {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+  mediaRecorder = new MediaRecorder(stream);
+  audioChunks = [];
+
+  mediaRecorder.start();
+  status.innerText = "Grabando...";
+
+  mediaRecorder.ondataavailable = e => {
+    audioChunks.push(e.data);
+  };
+
+  mediaRecorder.onstop = () => {
+    const blob = new Blob(audioChunks, { type: "audio/webm" });
+    const url = URL.createObjectURL(blob);
+
+    let name = prompt("Nombra tu registro:");
+    if (!name) name = "Sin nombre";
+
+    const newAudio = { name, url };
+
+    savedAudios.push(newAudio);
+    localStorage.setItem("audios", JSON.stringify(savedAudios));
+
+    const div = document.createElement("div");
+    div.className = "record";
+
+    div.innerHTML = `
+      <strong>${name}</strong>
+      <audio controls src="${url}"></audio>
+    `;
+
+    personal.prepend(div);
+
+    status.innerText = "Registro guardado";
+  };
+};
+
+document.getElementById("stop").onclick = () => {
+  if (mediaRecorder && mediaRecorder.state !== "inactive") {
+    mediaRecorder.stop();
+  }
+};
+
+// abrir comunidad
+document.getElementById("community").onclick = () => {
+  window.open("comunidad.html", "_blank");
+};
+</script>
+
+</body>
+</html>
